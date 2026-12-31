@@ -18,10 +18,18 @@ expired (`publish_queue_duration`) before that. The handler now uses
 `Queue::poll_is_empty`, which registers its waker while the queue is empty, and
 `Shared::poll_pop` replaces a stale registered waker instead of keeping it.
 
-The change is confined to `src/queue.rs` and `src/handler.rs` (marked
-`p2p-net:`). `tests/connection_migration.rs` reproduces the stall
-deterministically: it fails on upstream 0.50.0 and passes here. The upstream
-unit and smoke tests are unchanged and pass.
+That change is confined to `src/queue.rs` and `src/handler.rs`.
+`tests/connection_migration.rs` reproduces the stall deterministically: it fails
+on upstream 0.50.0 and passes here.
+
+**Unbounded backoff state (RUSTSEC-2026-0534).** A peer could name topics the node
+never joined in PRUNE messages, and each one was remembered for up to an hour.
+`handle_prune` in `src/behaviour.rs` now ignores those topics, as upstream 0.50.1
+does. `cargo audit` cannot see this crate's upstream version, so check new
+`libp2p-gossipsub` advisories against it by hand.
+
+Every changed place is marked `p2p-net:`. The upstream unit and smoke tests are
+unchanged and pass.
 
 Application developers normally do **not** depend on this crate directly. Add
 `p2p-net = "0.1.0"` to the application's `Cargo.toml`; Cargo resolves this

@@ -1,6 +1,6 @@
 [workspace]
 members = ["apps/android/native"]
-exclude = ["qa/fuzz", "external/dtls", "external/libp2p-webrtc", "external/libp2p-relay", "external/libp2p-webrtc-websys", "external/libp2p-gossipsub"]
+exclude = ["qa/fuzz", "external/libp2p-webrtc", "external/libp2p-relay", "external/libp2p-webrtc-websys", "external/libp2p-gossipsub"]
 resolver = "2"
 
 [package]
@@ -19,7 +19,6 @@ documentation = "https://docs.rs/p2p-net"
 publish = true
 exclude = [
     ".cargo/**",
-    "external/dtls/**",
     "external/libp2p-dns/**",
     "external/libp2p-gossipsub/**",
     "external/libp2p-mdns-placeholder/**",
@@ -356,7 +355,8 @@ libp2p = { version = "0.57", default-features = false, features = [
 libp2p-rendezvous = "0.18.0"
 # Gossipsub with the stranded-message fix (companion crate: upstream
 # libp2p-gossipsub 0.50.0 plus a waker patch so messages for a peer still flow
-# after its first connection closes, e.g. a relayed path upgraded to direct).
+# after its first connection closes, e.g. a relayed path upgraded to direct, and
+# the upstream 0.50.1 fix for RUSTSEC-2026-0534).
 libp2p-gossipsub = { package = "p2p-net-gossipsub", version = "0.1.0", path = "external/libp2p-gossipsub" }
 # Circuit Relay v2 with exact per-circuit, per-direction metering (companion
 # crate: upstream libp2p-relay 0.22.0 plus the metering patch).
@@ -366,7 +366,8 @@ libp2p-relay = { package = "p2p-net-relay", version = "0.1.0", path = "external/
 libp2p-webrtc-websys = { package = "p2p-net-webrtc-websys", version = "0.1.0", path = "external/libp2p-webrtc-websys" }
 crossterm = { version = "0.28", optional = true, features = ["event-stream"] }
 serde = { version = "1", features = ["derive"] }
-serde_json = "1"
+# RUSTSEC-2026-0649/0650/0659 affect serde_json <1.0.157.
+serde_json = "1.0.157"
 base64 = "0.22"
 hex = "0.4"
 thiserror = "2"
@@ -374,7 +375,8 @@ tracing = "0.1"
 blake3 = "1"
 rand = "0.8"
 sha2 = "0.10"
-url = "2"
+# RUSTSEC-2026-0592 affects url <=2.5.8.
+url = "2.5.9"
 tokio = { version = "1", features = ["sync"] }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
@@ -384,8 +386,9 @@ libp2p-websocket = "0.46.0"
 socket2 = "0.6"
 # Built-in TURN server (turn.server). Already part of the native WebRTC stack
 # through libp2p-webrtc, so it adds no new crates to the build.
-turn = "0.17"
-webrtc-util = { version = "0.17", default-features = false, features = ["conn", "vnet"] }
+turn = "0.17.5"
+# webrtc-util 0.17.4 dropped nix 0.26 and with it unmaintained pin-utils.
+webrtc-util = { version = "0.17.5", default-features = false, features = ["conn", "vnet"] }
 async-trait = "0.1"
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
 # libp2p-quic/libp2p-tls enable rustls' aws-lc-rs backend while dtls (WebRTC)
@@ -393,7 +396,7 @@ reqwest = { version = "0.12", default-features = false, features = ["json", "rus
 # CryptoProvider and dtls panics during the handshake, so the native transport
 # installs one explicitly (see crates/stack/transport/native.rs).
 rustls = { version = "0.23", default-features = false, features = ["ring", "std"] }
-webrtc = { version = "0.17.0", optional = true }
+webrtc = { version = "0.17.5", optional = true }
 # Security floor for the WebRTC 0.17 stack (SECURITY.md, bincode exit).
 rkyv = { version = ">=0.8.18, <0.9", default-features = false }
 libp2p-webrtc = { package = "p2p-net-webrtc", version = "0.1.0", path = "external/libp2p-webrtc", features = ["tokio", "pem"] }

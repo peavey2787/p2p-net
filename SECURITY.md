@@ -24,7 +24,8 @@ Production defaults retain full-node capabilities. Resource hardening is impleme
 
 - Rust is pinned by `rust-toolchain.toml`.
 - `Cargo.lock` is committed and validated with `--locked`.
-- Manifest-backed security floors prevent lock regeneration from reintroducing patched `event-listener` (<5.4.2, RUSTSEC-2026-0221) or `h2` (<0.4.16, RUSTSEC-2026-0258) releases.
+- Manifest-backed security floors prevent lock regeneration from reintroducing patched `event-listener` (<5.4.2, RUSTSEC-2026-0221) or `h2` (<0.4.16, RUSTSEC-2026-0258) releases. `serde_json` (<1.0.157, RUSTSEC-2026-0649/0650/0659), `url` (<2.5.9, RUSTSEC-2026-0592) and the WebRTC 0.17 crates (<0.17.5, which brought in `crypto-bigint` 0.5.5 and `pin-utils`) have floors too.
+- `p2p-net-gossipsub` is a patched copy under its own name, so advisory tools do not match it against `libp2p-gossipsub`. Check new `libp2p-gossipsub` advisories against `external/libp2p-gossipsub` by hand.
 - `cargo-audit` and `cargo-deny` versions are pinned by the root validation launchers.
 - Third-party GitHub Actions are pinned to immutable commit SHAs.
 - Dependency refresh is an explicit maintenance operation followed by full validation; production CI never refreshes dependencies implicitly.

@@ -49,7 +49,7 @@ libp2p-webrtc-utils = "0.5.0"
 multihash = "0.19.1"
 rand = "0.10"
 rcgen = "0.13"
-stun = "0.17"
+stun = "0.17.5"
 thiserror = "2"
 tracing = "0.1.41"
 
@@ -65,7 +65,8 @@ features = ["compat"]
 optional = true
 
 [dependencies.webrtc]
-version = "0.17.0"
+# 0.17.5 is the first release whose dtls and webrtc-util are advisory-clean.
+version = "0.17.5"
 optional = true
 
 [dev-dependencies.libp2p-identity]

@@ -4,6 +4,9 @@
   message queue (`Queue::poll_is_empty`), so messages queued after a peer's first
   connection closes are sent on the remaining connection instead of expiring.
 - `Shared::poll_pop` replaces a stale registered waker instead of keeping it.
+- PRUNE control messages for topics the node has not joined are ignored, so a peer
+  cannot grow the backoff state without bound (RUSTSEC-2026-0534). Backported from
+  `libp2p-gossipsub` 0.50.1.
 
 ## 0.50.0
 - Fix unbounded growth of per-peer `connected_peer.topics` from GRAFT control messages

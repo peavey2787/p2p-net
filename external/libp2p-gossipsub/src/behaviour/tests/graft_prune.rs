@@ -141,6 +141,37 @@ fn test_handle_prune_peer_in_mesh() {
     );
 }
 
+/// RUSTSEC-2026-0534: a peer must not be able to grow our backoff state by naming
+/// topics we never joined.
+#[test]
+fn test_handle_prune_ignores_topics_outside_our_mesh() {
+    let (mut gs, peers, _, topic_hashes) = DefaultBehaviourTestBuilder::default()
+        .peer_no(1)
+        .topics(vec![String::from("topic1")])
+        .to_subscribe(true)
+        .create_network();
+    let unknown = Topic::new("never-joined").hash();
+
+    gs.handle_prune(
+        &peers[0],
+        vec![
+            (unknown.clone(), vec![], Some(3600)),
+            (topic_hashes[0].clone(), vec![], Some(3600)),
+        ],
+    );
+
+    assert!(
+        gs.backoffs.get_backoff_time(&unknown, &peers[0]).is_none(),
+        "a PRUNE for an unknown topic must not be recorded"
+    );
+    assert!(
+        gs.backoffs
+            .get_backoff_time(&topic_hashes[0], &peers[0])
+            .is_some(),
+        "a PRUNE for a joined topic later in the same message must still apply"
+    );
+}
+
 #[test]
 fn test_connect_to_px_peers_on_handle_prune() {
     let config: Config = Config::default();

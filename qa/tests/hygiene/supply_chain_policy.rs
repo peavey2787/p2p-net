@@ -84,6 +84,37 @@ fn advisory_exceptions_and_security_floors_are_exact() {
         locked_package_version(&lock, "rkyv") >= Some((0, 8, 18)),
         "rkyv must stay at or above 0.8.18"
     );
+    for (requirement, package, floor) in [
+        ("serde_json = \"1.0.157\"", "serde_json", (1, 0, 157)),
+        ("url = \"2.5.9\"", "url", (2, 5, 9)),
+        ("webrtc = { version = \"0.17.5\"", "webrtc", (0, 17, 5)),
+        (
+            "webrtc-util = { version = \"0.17.5\"",
+            "webrtc-util",
+            (0, 17, 5),
+        ),
+    ] {
+        assert!(
+            manifest.contains(requirement),
+            "Cargo.toml must keep the `{requirement}` security floor so applications cannot resolve a vulnerable release"
+        );
+        assert!(
+            locked_package_version(&lock, package) >= Some(floor),
+            "{package} must stay at or above {floor:?}"
+        );
+    }
+    for retired in ["crypto-bigint 0.5.5", "pin-utils"] {
+        let mut parts = retired.split(' ');
+        let name = parts.next().expect("package name");
+        let version = parts.next();
+        assert!(
+            !lock.split("[[package]]").any(|section| {
+                section.contains(&format!("name = \"{name}\""))
+                    && version.is_none_or(|v| section.contains(&format!("version = \"{v}\"")))
+            }),
+            "{retired} left the graph with webrtc 0.17.5 and must not return"
+        );
+    }
     assert_eq!(
         locked_package_version(&lock, "paste"),
         Some((1, 0, 15)),
