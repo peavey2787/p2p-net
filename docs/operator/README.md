@@ -7,6 +7,7 @@ These guides explain the normal consumer public-network default and the advanced
 - `PRIVATE_INFRASTRUCTURE_FIRST.md` shows the advanced/operator config that disables public fallback and prefers owned bootstrap, rendezvous, mediator, relay, peer-cache, and DHT provider discovery paths.
 - `CHOOSING_A_ROLE.md` maps plain goals ("help browsers connect", "save battery") to one-word `profile` values and lists the settings power users can tune.
 - `BROWSER_WEBRTC.md` covers browser-to-browser WebRTC as its own capability: automatic mode, WebRTC without TURN, STUN, automatic TURN fallback, TURN-only privacy mode, and how `browser_webrtc` and `turn.client` combine.
+- `IP_FILTER.md` covers the IP block list and the inbound allow list, and what they cannot see.
 - `TURN.md` covers the built-in TURN server (`profile: "turn"`), the libp2p TURN credential broker, and Cloudflare Realtime TURN.
 - `PRODUCTION_FLEET.md` describes how to run a small owned bootstrap/rendezvous/mediator/relay fleet for production applications.
 

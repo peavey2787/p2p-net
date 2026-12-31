@@ -274,9 +274,16 @@ fn dial_connection_attempt(
             "{} {} failed immediately: {}",
             attempt.kind.as_str(),
             attempt.addr,
-            err
+            with_causes(&err)
         )
     })
+}
+
+/// An error followed by its causes. A refused dial displays only as "Dial
+/// error"; which policy refused it, and why, is in the causes.
+fn with_causes(err: &dyn std::error::Error) -> String {
+    std::iter::successors(err.source(), |cause| cause.source())
+        .fold(err.to_string(), |text, cause| format!("{text}: {cause}"))
 }
 
 #[cfg(test)]

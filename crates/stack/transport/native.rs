@@ -1,13 +1,15 @@
 use libp2p::core::upgrade::Version;
-use libp2p::{noise, tcp, yamux, SwarmBuilder, Transport};
+use libp2p::{noise, quic, tcp, yamux, SwarmBuilder, Transport};
 use libp2p_webrtc::tokio::{Certificate as WebRtcCertificate, Transport as WebRtcTransport};
 use libp2p_websocket as websocket;
 
 use super::{swarm_idle_connection_timeout, transport_plan, TransportPlan};
 use crate::common::error::NetError;
+use crate::connectivity::ip_filter::IpFilter;
 use crate::platform::NodeStorage;
 use crate::stack::behaviour::{build_behaviour, BehaviourBuildContext, MeshBehaviour};
 use crate::stack::dns_transport::OsDnsTransport;
+use crate::stack::ip_filter::IpFilterTransport;
 use crate::{NodeConfig, ResolvedNodeConfig};
 
 fn load_or_create_webrtc_certificate(
@@ -61,15 +63,32 @@ pub(super) async fn build_swarm(
     let (relay_transport, relay_behaviour) = libp2p_relay::client::new(local_peer);
     let certificate = load_or_create_webrtc_certificate(storage, &cfg.webrtc_certificate_path)?;
 
+    let ip_filter = IpFilter::new(&cfg.ip_filter)?;
+    // Every transport that opens a socket goes through the IP filter.
+    let tcp_transport = || {
+        let tcp = tcp::tokio::Transport::new(tcp::Config::default().nodelay(true));
+        IpFilterTransport::new(tcp.boxed(), &ip_filter)
+    };
+
     let builder = SwarmBuilder::with_existing_identity(local_key)
         .with_tokio()
-        .with_tcp(
-            tcp::Config::default().nodelay(true),
-            noise::Config::new,
-            yamux::Config::default,
-        )
+        .with_other_transport(|key| {
+            let noise = noise::Config::new(key).map_err(
+                |err| -> Box<dyn std::error::Error + Send + Sync + 'static> { Box::new(err) },
+            )?;
+            Ok::<_, Box<dyn std::error::Error + Send + Sync + 'static>>(
+                tcp_transport()
+                    .upgrade(Version::V1Lazy)
+                    .authenticate(noise)
+                    .multiplex(yamux::Config::default()),
+            )
+        })
         .map_err(|e| NetError::Build(e.to_string()))?
-        .with_quic()
+        .with_other_transport(|key| {
+            let quic = quic::tokio::Transport::new(quic::Config::new(key));
+            IpFilterTransport::new(quic.boxed(), &ip_filter)
+        })
+        .map_err(|e| NetError::Build(e.to_string()))?
         .with_other_transport(move |key| {
             // Circuit Relay v2 client from p2p-net-relay (metered relay);
             // same Noise + Yamux upgrade the libp2p relay builder applies.
@@ -87,19 +106,16 @@ pub(super) async fn build_swarm(
             )
         })
         .map_err(|e| NetError::Build(e.to_string()))?
-        .with_other_transport(move |key| {
-            Ok::<_, Box<dyn std::error::Error + Send + Sync + 'static>>(WebRtcTransport::new(
-                key.clone(),
-                certificate.clone(),
-            ))
+        .with_other_transport(|key| {
+            let webrtc = WebRtcTransport::new(key.clone(), certificate);
+            IpFilterTransport::new(webrtc.boxed(), &ip_filter)
         })
         .map_err(|e| NetError::Build(e.to_string()))?
         .with_other_transport(|key| {
             let noise = noise::Config::new(key).map_err(
                 |err| -> Box<dyn std::error::Error + Send + Sync + 'static> { Box::new(err) },
             )?;
-            let tcp = tcp::tokio::Transport::new(tcp::Config::default().nodelay(true));
-            let websocket = websocket::Config::new(OsDnsTransport::new(tcp))
+            let websocket = websocket::Config::new(OsDnsTransport::new(tcp_transport()))
                 .upgrade(Version::V1Lazy)
                 .authenticate(noise)
                 .multiplex(yamux::Config::default());
@@ -118,6 +134,7 @@ pub(super) async fn build_swarm(
                 ping_interval_secs: cfg.ping_interval_secs,
                 relay_cfg: &relay_cfg,
                 connection_limits_cfg: &cfg.connection_limits,
+                ip_filter,
                 discovery_cfg: &cfg.discovery,
                 resolved_cfg,
                 webrtc_signaling: None,

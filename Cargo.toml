@@ -284,6 +284,11 @@ path = "qa/tests/runtime/event_responsibility.rs"
 required-features = ["native-tests"]
 
 [[test]]
+name = "ip_filter"
+path = "qa/tests/runtime/ip_filter.rs"
+required-features = ["native-tests"]
+
+[[test]]
 name = "platform_runtime"
 path = "qa/tests/runtime/platform_runtime.rs"
 required-features = ["native-tests"]

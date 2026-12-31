@@ -19,6 +19,7 @@ use libp2p_rendezvous as rendezvous;
 use libp2p_webrtc_websys::browser as webrtc_browser;
 
 use crate::connectivity::discovery::DiscoveryConfig;
+use crate::connectivity::ip_filter::IpFilter;
 use crate::connectivity::limits::ConnectionLimitsConfig;
 use crate::connectivity::relay::{RelayAccess, RelayServiceConfig};
 use crate::connectivity::turn::{
@@ -27,7 +28,7 @@ use crate::connectivity::turn::{
 };
 use crate::ResolvedNodeConfig;
 
-use super::{DcutrBehaviour, ExternalAddressCandidates};
+use super::{DcutrBehaviour, ExternalAddressCandidates, IpFilterBehaviour};
 
 const KADEMLIA_QUERY_TIMEOUT: Duration = Duration::from_secs(20);
 const TURN_CREDENTIALS_TIMEOUT: Duration = Duration::from_secs(10);
@@ -41,6 +42,8 @@ pub type TurnCredentialsEvent = request_response::Event<CredentialRequest, Crede
 #[derive(NetworkBehaviour)]
 #[behaviour(to_swarm = "MeshEvent")]
 pub struct MeshBehaviour {
+    /// First, so a refused address never uses up a connection slot.
+    pub ip_filter: IpFilterBehaviour,
     pub connection_limits: connection_limits::Behaviour,
     pub relay_acl_blocked: Toggle<allow_block_list::Behaviour<BlockedPeers>>,
     pub relay_acl_allowed: Toggle<allow_block_list::Behaviour<AllowedPeers>>,
@@ -154,6 +157,7 @@ pub struct BehaviourBuildContext<'a> {
     pub ping_interval_secs: u64,
     pub relay_cfg: &'a RelayServiceConfig,
     pub connection_limits_cfg: &'a ConnectionLimitsConfig,
+    pub ip_filter: IpFilter,
     pub discovery_cfg: &'a DiscoveryConfig,
     pub resolved_cfg: &'a ResolvedNodeConfig,
     pub webrtc_signaling: Option<webrtc_browser::Behaviour>,
@@ -169,6 +173,7 @@ pub fn build_behaviour(ctx: BehaviourBuildContext<'_>) -> MeshBehaviour {
         ping_interval_secs,
         relay_cfg,
         connection_limits_cfg,
+        ip_filter,
         discovery_cfg,
         resolved_cfg,
         webrtc_signaling,
@@ -292,6 +297,7 @@ pub fn build_behaviour(ctx: BehaviourBuildContext<'_>) -> MeshBehaviour {
         .into();
 
     MeshBehaviour {
+        ip_filter: IpFilterBehaviour::new(ip_filter),
         connection_limits,
         relay_acl_blocked,
         relay_acl_allowed,

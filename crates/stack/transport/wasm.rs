@@ -7,7 +7,9 @@ use libp2p_webrtc_websys::browser as webrtc_browser;
 
 use super::{swarm_idle_connection_timeout, transport_plan, TransportPlan};
 use crate::common::error::NetError;
+use crate::connectivity::ip_filter::IpFilter;
 use crate::stack::behaviour::{build_behaviour, BehaviourBuildContext, MeshBehaviour};
+use crate::stack::ip_filter::IpFilterTransport;
 use crate::{NodeConfig, ResolvedNodeConfig};
 
 pub(super) async fn build_swarm(
@@ -29,6 +31,8 @@ pub(super) async fn build_swarm(
     );
     let (relay_transport, relay_behaviour) = libp2p_relay::client::new(local_peer);
 
+    let ip_filter = IpFilter::new(&cfg.ip_filter)?;
+
     let builder = SwarmBuilder::with_existing_identity(local_key)
         .with_wasm_bindgen()
         .with_other_transport(move |key| {
@@ -48,7 +52,10 @@ pub(super) async fn build_swarm(
             )
         })
         .map_err(|e| NetError::Build(e.to_string()))?
-        .with_other_transport(|key| webrtc_websys::Transport::new(webrtc_websys::Config::new(key)))
+        .with_other_transport(|key| {
+            let webrtc = webrtc_websys::Transport::new(webrtc_websys::Config::new(key));
+            IpFilterTransport::new(webrtc.boxed(), &ip_filter)
+        })
         .map_err(|e| NetError::Build(e.to_string()))?
         // Browser-to-browser `/webrtc`: connections negotiated over a relayed
         // connection by `webrtc_signaling` surface here.
@@ -58,7 +65,9 @@ pub(super) async fn build_swarm(
         // `/quic-v1/webtransport/certhash/...`). rust-libp2p has no native
         // WebTransport listener, so this reaches non-Rust libp2p servers only.
         .with_other_transport(|key| {
-            webtransport_websys::Transport::new(webtransport_websys::Config::new(key)).boxed()
+            let webtransport =
+                webtransport_websys::Transport::new(webtransport_websys::Config::new(key));
+            IpFilterTransport::new(webtransport.boxed(), &ip_filter)
         })
         .map_err(|e| NetError::Build(e.to_string()))?
         .with_other_transport(|key| {
@@ -66,7 +75,7 @@ pub(super) async fn build_swarm(
                 |err| -> Box<dyn std::error::Error + Send + Sync + 'static> { Box::new(err) },
             )?;
             Ok::<_, Box<dyn std::error::Error + Send + Sync + 'static>>(
-                websocket_websys::Transport::default()
+                IpFilterTransport::new(websocket_websys::Transport::default().boxed(), &ip_filter)
                     .upgrade(libp2p::core::upgrade::Version::V1Lazy)
                     .authenticate(noise)
                     .multiplex(yamux::Config::default()),
@@ -85,6 +94,7 @@ pub(super) async fn build_swarm(
                 ping_interval_secs: cfg.ping_interval_secs,
                 relay_cfg: &relay_cfg,
                 connection_limits_cfg: &cfg.connection_limits,
+                ip_filter,
                 discovery_cfg: &cfg.discovery,
                 resolved_cfg,
                 webrtc_signaling: browser_webrtc.then_some(webrtc_signaling),

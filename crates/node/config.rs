@@ -6,6 +6,7 @@ use crate::common::error::NetError;
 use crate::connectivity::dcutr::DcutrPolicy;
 use crate::connectivity::discovery::DiscoveryConfig;
 use crate::connectivity::dns::DnsaddrConfig;
+use crate::connectivity::ip_filter::IpFilterConfig;
 use crate::connectivity::limits::ConnectionLimitsConfig;
 use crate::connectivity::mediator::MediatorConfig;
 use crate::connectivity::relay::RelayServiceConfig;
@@ -84,6 +85,9 @@ pub struct NodeConfig {
     /// Global connection caps for the node. Enabled by default with conservative limits.
     #[serde(default)]
     pub connection_limits: ConnectionLimitsConfig,
+    /// IP block list and inbound allow list. Empty, and so inactive, by default.
+    #[serde(default)]
+    pub ip_filter: IpFilterConfig,
     /// Message validation, replay, and peer scoring controls for heartbeat gossip.
     #[serde(default)]
     pub message_security: MessageSecurityConfig,
@@ -123,6 +127,7 @@ impl Default for NodeConfig {
             relay_peers: Vec::new(),
             reserve_configured_relays: true,
             connection_limits: ConnectionLimitsConfig::default(),
+            ip_filter: IpFilterConfig::default(),
             message_security: MessageSecurityConfig::default(),
             dcutr: DcutrPolicy::default(),
             mediator: MediatorConfig::default(),

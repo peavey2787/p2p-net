@@ -115,6 +115,10 @@
     "max_established_per_peer": 3,
     "max_established_per_ip": 8
   },
+  "ip_filter": {
+    "blocked": [],
+    "allowed_inbound": []
+  },
   "message_security": {
     "max_heartbeat_wire_bytes": 4096,
     "max_heartbeat_age_secs": 600,

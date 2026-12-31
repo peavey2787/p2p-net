@@ -89,6 +89,7 @@ pub(crate) fn validate_node_config(cfg: &NodeConfig) -> Result<(), NetError> {
     validate_dnsaddr_use("relay_peers", &cfg.relay_peers, &cfg.dnsaddr)?;
     cfg.discovery.validate()?;
     cfg.connection_limits.validate()?;
+    cfg.ip_filter.validate()?;
     cfg.message_security.validate()?;
     cfg.dcutr.validate()?;
     cfg.relay.validate()?;

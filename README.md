@@ -101,6 +101,7 @@ Commonly changed settings:
 | `listen_addresses` | Where the node accepts connections. |
 | `bootstrap_peers`, `relay_peers` | Your own infrastructure, if you run any. |
 | `discovery.public_bootstrap.mode` | `disabled` to use only your own infrastructure. |
+| `ip_filter` | Block IPs, or accept incoming connections only from some. See [IP_FILTER.md](docs/operator/IP_FILTER.md). |
 | `browser_webrtc`, `turn` | Browser WebRTC and TURN. See [BROWSER_WEBRTC.md](docs/operator/BROWSER_WEBRTC.md) and [TURN.md](docs/operator/TURN.md). |
 
 More:

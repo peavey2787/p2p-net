@@ -6,12 +6,14 @@ mod discovery;
 #[cfg(not(target_arch = "wasm32"))]
 mod dns_transport;
 mod external_addresses;
+mod ip_filter;
 mod transport;
 
 pub use behaviour::*;
 use dcutr::DcutrBehaviour;
 pub use discovery::*;
 pub use external_addresses::*;
+pub use ip_filter::IpFilterBehaviour;
 pub use transport::*;
 
 pub(crate) fn allow_dcutr_peer(swarm: &mut libp2p::Swarm<MeshBehaviour>, peer: libp2p::PeerId) {

@@ -9,6 +9,7 @@ pub mod discovery;
 pub mod dns;
 pub mod ice;
 pub mod identity;
+pub mod ip_filter;
 pub mod lan;
 pub mod limits;
 pub mod mediator;

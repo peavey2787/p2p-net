@@ -52,6 +52,7 @@ pub use connectivity::dns::{
     DnsaddrConfig, DEFAULT_DNSADDR_DOH_ENDPOINT, DEFAULT_DNSADDR_TIMEOUT_SECS,
 };
 pub use connectivity::ice::{IceServer, IceTransportPolicy};
+pub use connectivity::ip_filter::{InvalidIpRule, IpFilter, IpFilterConfig, IpRule};
 pub use connectivity::lan::LanDiscoveryConfig;
 pub use connectivity::limits::{ConnectionCapState, ConnectionLimitsConfig};
 pub use connectivity::mediator::MediatorConfig;

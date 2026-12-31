@@ -101,6 +101,9 @@ pub(super) fn transport_plan(cfg: &NodeConfig, resolved_cfg: &ResolvedNodeConfig
     if cfg.connection_limits.enabled {
         active.push("connection-limits");
     }
+    if cfg.ip_filter.is_active() {
+        active.push("ip-filter");
+    }
     if resolved_cfg.should_reserve_configured_relays
         || (resolved_cfg.should_reserve_selected_relays
             && cfg.discovery.public_bootstrap.has_relay_candidates())

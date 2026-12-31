@@ -66,6 +66,7 @@ README's config section; the main groups are:
 - `turn.client`, `turn.server`, `turn.broker`: TURN relay sources for browsers, the
   built-in TURN server and credential distribution ([TURN.md](TURN.md)).
 - `discovery.*`: bootstrap, rendezvous, DHT and LAN discovery.
+- `ip_filter`: IP block list and inbound allow list ([IP_FILTER.md](IP_FILTER.md)).
 - `connection_limits`, `message_security`, `dcutr`: safety limits and upgrade policy.
 
 The profile is applied first, then your explicit settings, then the capability resolver
